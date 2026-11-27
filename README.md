@@ -204,6 +204,8 @@ A keyboard-driven Textual interface: enter a test command, watch the attempt tim
 
 Press `?` for the shortcut list. On the home screen, `Tab` opens policy settings.
 
+Auto uses the selected T1 model for attempts 1–2 and the T3 model from attempt 3 when escalation is enabled. Reapply Auto in policy settings to refresh a policy saved by an older version.
+
 ---
 
 ## Model Context Protocol (MCP)

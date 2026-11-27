@@ -69,7 +69,15 @@ class ArgusTUIApp(App[None]):
                     self.config.max_attempts = int(p_data["max_attempts"])
                 if "provider" in p_data and p_data["provider"]:
                     self.config.provider = str(p_data["provider"])
-                if "model" in p_data:
+                small = p_data.get("small_model")
+                large = p_data.get("large_model")
+                if (
+                    self.current_tier == "argus/auto"
+                    and isinstance(small, str) and small
+                    and isinstance(large, str) and large
+                ):
+                    self.config.set_model_ladder(small, large)
+                elif "model" in p_data:
                     self.config.pin_model(str(p_data["model"]))
         except (OSError, TypeError, ValueError):
             # Unreadable or corrupt policy file: keep defaults rather than crashing startup.
@@ -153,6 +161,21 @@ class ArgusTUIApp(App[None]):
         """Open HelpModal displaying shortcuts and navigation cheat-sheet."""
         self.push_screen(HelpModal())
 
+    def _apply_routing_tier(self, tier: str, t1: str, t2: str, t3: str) -> None:
+        if tier == "argus/auto":
+            self.config.set_model_ladder(t1, t3)
+            return
+        tier_models = {
+            "argus/cheap": t1,
+            "t1": t1,
+            "argus/strong": t2,
+            "t2": t2,
+            "argus/frontier": t3,
+            "t3": t3,
+        }
+        if tier in tier_models:
+            self.config.pin_model(tier_models[tier])
+
     def open_policy_modal(self) -> None:
         """Open unified PolicyModal."""
         def handle_policy(result: Optional[dict[str, Any]]) -> None:
@@ -180,17 +203,7 @@ class ArgusTUIApp(App[None]):
                 t2 = t2 or dyn["t2"]["model"]
                 t3 = t3 or dyn["t3"]["model"]
 
-            tier_models = {
-                "argus/auto": t1,
-                "argus/cheap": t1,
-                "t1": t1,
-                "argus/strong": t2,
-                "t2": t2,
-                "argus/frontier": t3,
-                "t3": t3,
-            }
-            if tier in tier_models:
-                self.config.pin_model(tier_models[tier])
+            self._apply_routing_tier(tier, t1, t2, t3)
 
             try:
                 from argus.providers.storage import get_config_dir
@@ -202,6 +215,9 @@ class ArgusTUIApp(App[None]):
                     "provider": self.config.provider,
                     "model": self.config.model,
                 }
+                if tier == "argus/auto":
+                    policy_data["small_model"] = self.config.small_model
+                    policy_data["large_model"] = self.config.large_model
                 policy_file.write_text(json.dumps(policy_data, indent=2), encoding="utf-8")
             except OSError as ex:
                 self.notify(
@@ -273,17 +289,7 @@ class ArgusTUIApp(App[None]):
                 t1 = dyn["t1"]["model"]
                 t2 = dyn["t2"]["model"]
                 t3 = dyn["t3"]["model"]
-                tier_models = {
-                    "argus/auto": t1,
-                    "argus/cheap": t1,
-                    "t1": t1,
-                    "argus/strong": t2,
-                    "t2": t2,
-                    "argus/frontier": t3,
-                    "t3": t3,
-                }
-                if str(cval) in tier_models:
-                    self.config.pin_model(tier_models[str(cval)])
+                self._apply_routing_tier(str(cval), t1, t2, t3)
                 self.notify(f"Routing tier configured: {cval}", severity="information")
             elif ctype == "budget":
                 self.config.budget_limit_usd = float(cval)

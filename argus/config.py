@@ -315,6 +315,13 @@ class ArgusConfig:
         self.large_model = None
         self._resolve_model_ladder()
 
+    def set_model_ladder(self, small_model: str, large_model: str) -> None:
+        """Use the explicitly selected rungs without changing the escalation limit."""
+        self.model = small_model
+        self.small_model = small_model
+        self.large_model = large_model
+        self._resolve_model_ladder()
+
     def model_for_tier(self, tier_idx: int) -> Optional[str]:
         """Model dispatched at escalation tier ``tier_idx`` (1-2: small rung, 3: large rung)."""
         if not self.escalation_enabled or self.ladder_source not in ("explicit-ladder", "provider-cascade"):

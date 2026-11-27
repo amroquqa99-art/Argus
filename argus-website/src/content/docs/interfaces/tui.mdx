@@ -101,6 +101,8 @@ Policy editing uses:
 Policy changes are persisted to `policy.json` in the Argus configuration
 directory and apply to subsequent TUI sessions.
 
+Auto saves both selected model rungs: T1 for attempts 1–2 and T3 from attempt 3 when escalation is enabled. Explicitly selected tiers remain pinned to one model. Policies saved by older versions contain only one model; reapply Auto to save both rungs.
+
 ## Logo rendering
 
 The TUI renders the Argus wordmark using the best available terminal strategy.
